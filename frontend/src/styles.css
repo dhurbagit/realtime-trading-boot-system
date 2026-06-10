@@ -1,0 +1,391 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #0b0f14;
+  color: #eef2f7;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+button {
+  border: 1px solid #2b3542;
+  background: #18212c;
+  color: #eef2f7;
+  border-radius: 8px;
+  padding: 10px 14px;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.app-shell {
+  min-height: 100vh;
+}
+
+.navbar {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  align-items: center;
+  padding: 24px 32px;
+  border-bottom: 1px solid #1e2732;
+  background: #0f151c;
+}
+
+.navbar h1,
+.panel h2,
+.metric-card h2 {
+  margin: 0;
+}
+
+.eyebrow,
+.label {
+  margin: 0 0 6px;
+  color: #93a4b8;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+.nav-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.nav-tabs button.active {
+  background: #2563eb;
+  border-color: #2563eb;
+}
+
+.page-shell {
+  padding: 28px 32px;
+}
+
+.auth-shell {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: 24px;
+}
+
+.auth-panel {
+  display: grid;
+  gap: 12px;
+  width: min(420px, 100%);
+}
+
+input,
+select {
+  border: 1px solid #2b3542;
+  background: #0b0f14;
+  color: #eef2f7;
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.error-text {
+  color: #fca5a5;
+}
+
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 18px;
+}
+
+.controls-panel {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 14px;
+  align-items: end;
+}
+
+.controls-panel label,
+.settings-grid label {
+  display: grid;
+  gap: 6px;
+  color: #9badc1;
+}
+
+.metric-card,
+.panel {
+  background: #111821;
+  border: 1px solid #243041;
+  border-radius: 8px;
+  padding: 18px;
+}
+
+.price-card {
+  grid-column: 1 / 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 120px;
+}
+
+.price-card strong {
+  font-size: 34px;
+}
+
+.signal-panel {
+  grid-column: 2 / 3;
+  grid-row: 1 / 2;
+}
+
+.chart-panel {
+  grid-column: 1 / 2;
+}
+
+.side-stack {
+  grid-column: 2 / 3;
+  display: grid;
+  gap: 18px;
+}
+
+.panel-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.chart-container {
+  width: 100%;
+  height: 420px;
+}
+
+.status {
+  border-radius: 999px;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+
+.online {
+  background: rgba(22, 163, 74, 0.16);
+  color: #86efac;
+}
+
+.offline {
+  background: rgba(220, 38, 38, 0.16);
+  color: #fca5a5;
+}
+
+.signal-type.buy {
+  color: #86efac;
+}
+
+.signal-type.sell {
+  color: #fca5a5;
+}
+
+.signal-type.hold {
+  color: #facc15;
+}
+
+.signal-grid,
+.indicator-list,
+.settings-grid {
+  display: grid;
+  gap: 10px;
+}
+
+.signal-grid {
+  grid-template-columns: 1fr 1fr;
+}
+
+.signal-grid span,
+.indicator-list span,
+.settings-grid span,
+.trade-row span {
+  color: #9badc1;
+}
+
+.reason {
+  color: #c7d2df;
+  line-height: 1.5;
+}
+
+.indicator-list div,
+.settings-grid div,
+.trade-row,
+.table-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 0;
+  border-top: 1px solid #243041;
+}
+
+.trade-controls {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  align-items: end;
+}
+
+.trade-controls label {
+  display: grid;
+  gap: 6px;
+  color: #9badc1;
+}
+
+.trade-controls input {
+  width: 100%;
+  border: 1px solid #2b3542;
+  background: #0b0f14;
+  color: #eef2f7;
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.trade-list,
+.log-list,
+.table-list {
+  display: grid;
+  gap: 6px;
+}
+
+.account-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.account-strip span {
+  display: grid;
+  gap: 4px;
+  padding: 10px;
+  background: #0b0f14;
+  border: 1px solid #243041;
+  border-radius: 8px;
+  color: #9badc1;
+}
+
+.trade-row {
+  align-items: center;
+}
+
+.trade-row div {
+  display: grid;
+  gap: 4px;
+}
+
+.log-list {
+  max-height: 260px;
+  overflow: auto;
+}
+
+.log-list p,
+.empty {
+  margin: 0;
+  color: #9badc1;
+  line-height: 1.45;
+}
+
+.table-row {
+  justify-content: start;
+  grid-template-columns: 90px 120px 120px minmax(0, 1fr) 120px;
+}
+
+.analytics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.analytics-grid .metric-card {
+  display: grid;
+  gap: 8px;
+}
+
+.analytics-grid .metric-card span {
+  color: #9badc1;
+}
+
+.analytics-grid .metric-card strong {
+  font-size: 24px;
+}
+
+.wide-table {
+  display: grid;
+  gap: 8px;
+  overflow: auto;
+}
+
+.journal-row {
+  display: grid;
+  grid-template-columns: 100px 70px 130px 130px 120px 120px 120px 90px minmax(220px, 1fr);
+  gap: 12px;
+  align-items: center;
+  min-width: 1120px;
+  padding: 12px 0;
+  border-top: 1px solid #243041;
+}
+
+.journal-row span {
+  color: #9badc1;
+}
+
+@media (max-width: 1040px) {
+  .dashboard-grid,
+  .side-stack {
+    grid-template-columns: 1fr;
+  }
+
+  .price-card,
+  .signal-panel,
+  .chart-panel,
+  .side-stack {
+    grid-column: auto;
+    grid-row: auto;
+  }
+}
+
+@media (max-width: 720px) {
+  .navbar {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 20px;
+  }
+
+  .page-shell {
+    padding: 18px;
+  }
+
+  .price-card,
+  .trade-controls {
+    grid-template-columns: 1fr;
+    display: grid;
+  }
+
+  .controls-panel,
+  .account-strip {
+    grid-template-columns: 1fr;
+    display: grid;
+  }
+
+  .price-card strong {
+    font-size: 28px;
+  }
+
+  .table-row {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+}

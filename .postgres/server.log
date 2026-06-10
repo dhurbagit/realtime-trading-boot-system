@@ -1,0 +1,62 @@
+2026-06-02 22:45:17.455 +0545 [157524] LOG:  starting PostgreSQL 18.3 (Debian 18.3-1+b1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 15.2.0-14) 15.2.0, 64-bit
+2026-06-02 22:45:17.456 +0545 [157524] LOG:  listening on IPv6 address "::1", port 55432
+2026-06-02 22:45:17.456 +0545 [157524] LOG:  listening on IPv4 address "127.0.0.1", port 55432
+2026-06-02 22:45:17.458 +0545 [157524] FATAL:  could not create lock file "/var/run/postgresql/.s.PGSQL.55432.lock": Permission denied
+2026-06-02 22:45:17.460 +0545 [157524] LOG:  database system is shut down
+2026-06-02 22:45:34.741 +0545 [157600] LOG:  starting PostgreSQL 18.3 (Debian 18.3-1+b1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 15.2.0-14) 15.2.0, 64-bit
+2026-06-02 22:45:34.742 +0545 [157600] LOG:  listening on IPv6 address "::1", port 55432
+2026-06-02 22:45:34.742 +0545 [157600] LOG:  listening on IPv4 address "127.0.0.1", port 55432
+2026-06-02 22:45:34.745 +0545 [157600] LOG:  listening on Unix socket "/tmp/.s.PGSQL.55432"
+2026-06-02 22:45:34.752 +0545 [157606] LOG:  database system was shut down at 2026-06-02 22:44:57 +0545
+2026-06-02 22:45:34.760 +0545 [157600] LOG:  database system is ready to accept connections
+2026-06-02 22:46:35.414 +0545 [157863] LOG:  could not receive data from client: Connection reset by peer
+2026-06-02 22:46:35.479 +0545 [157878] ERROR:  relation "_prisma_migrations" does not exist at character 126
+2026-06-02 22:46:35.479 +0545 [157878] STATEMENT:  SELECT "id", "checksum", "finished_at", "migration_name", "logs", "rolled_back_at", "started_at", "applied_steps_count" FROM "_prisma_migrations" ORDER BY "started_at" ASC
+2026-06-02 22:46:35.616 +0545 [157604] LOG:  checkpoint starting: immediate force wait
+2026-06-02 22:46:35.818 +0545 [157604] LOG:  checkpoint complete: wrote 943 buffers (5.8%), wrote 3 SLRU buffers; 1 WAL file(s) added, 0 removed, 0 recycled; write=0.106 s, sync=0.034 s, total=0.202 s; sync files=303, longest=0.003 s, average=0.001 s; distance=8725 kB, estimate=8725 kB; lsn=0/1FE9690, redo lsn=0/1FE9638
+2026-06-02 22:46:36.138 +0545 [157604] LOG:  checkpoint starting: immediate force wait
+2026-06-02 22:46:36.158 +0545 [157604] LOG:  checkpoint complete: wrote 3 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 1 recycled; write=0.003 s, sync=0.004 s, total=0.021 s; sync files=4, longest=0.003 s, average=0.001 s; distance=4669 kB, estimate=8319 kB; lsn=0/2478E10, redo lsn=0/2478DB8
+2026-06-02 22:46:36.474 +0545 [157604] LOG:  checkpoint starting: immediate force wait
+2026-06-02 22:46:36.579 +0545 [157604] LOG:  checkpoint complete: wrote 116 buffers (0.7%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.015 s, sync=0.079 s, total=0.106 s; sync files=100, longest=0.007 s, average=0.001 s; distance=5306 kB, estimate=8018 kB; lsn=0/29A7750, redo lsn=0/29A76F8
+2026-06-02 22:46:36.859 +0545 [157604] LOG:  checkpoint starting: immediate force wait
+2026-06-02 22:46:36.876 +0545 [157604] LOG:  checkpoint complete: wrote 3 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.004 s, sync=0.005 s, total=0.018 s; sync files=4, longest=0.003 s, average=0.001 s; distance=4670 kB, estimate=7683 kB; lsn=0/2E37098, redo lsn=0/2E37040
+2026-06-02 22:51:36.973 +0545 [157604] LOG:  checkpoint starting: time
+2026-06-02 22:51:48.634 +0545 [157604] LOG:  checkpoint complete: wrote 116 buffers (0.7%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=11.645 s, sync=0.007 s, total=11.661 s; sync files=45, longest=0.002 s, average=0.001 s; distance=660 kB, estimate=6981 kB; lsn=0/2EDC4A8, redo lsn=0/2EDC418
+2026-06-02 22:56:36.734 +0545 [157604] LOG:  checkpoint starting: time
+2026-06-02 22:56:38.169 +0545 [157604] LOG:  checkpoint complete: wrote 14 buffers (0.1%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=1.408 s, sync=0.011 s, total=1.436 s; sync files=15, longest=0.004 s, average=0.001 s; distance=12 kB, estimate=6284 kB; lsn=0/2EDF730, redo lsn=0/2EDF6D8
+2026-06-02 23:01:36.270 +0545 [157604] LOG:  checkpoint starting: time
+2026-06-02 23:01:37.700 +0545 [157604] LOG:  checkpoint complete: wrote 14 buffers (0.1%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=1.411 s, sync=0.005 s, total=1.431 s; sync files=15, longest=0.002 s, average=0.001 s; distance=12 kB, estimate=5657 kB; lsn=0/2EE27A8, redo lsn=0/2EE2750
+2026-06-02 23:06:36.801 +0545 [157604] LOG:  checkpoint starting: time
+2026-06-02 23:06:41.541 +0545 [157604] LOG:  checkpoint complete: wrote 47 buffers (0.3%), wrote 3 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=4.721 s, sync=0.007 s, total=4.741 s; sync files=27, longest=0.002 s, average=0.001 s; distance=1063 kB, estimate=5197 kB; lsn=0/2FF6CC0, redo lsn=0/2FEC638
+2026-06-02 23:08:30.514 +0545 [165747] LOG:  could not receive data from client: Connection reset by peer
+2026-06-02 23:08:30.654 +0545 [157604] LOG:  checkpoint starting: immediate force wait
+2026-06-02 23:08:30.682 +0545 [157604] LOG:  checkpoint complete: wrote 54 buffers (0.3%), wrote 6 SLRU buffers; 0 WAL file(s) added, 0 removed, 1 recycled; write=0.011 s, sync=0.006 s, total=0.028 s; sync files=23, longest=0.002 s, average=0.001 s; distance=6251 kB, estimate=6251 kB; lsn=0/3607518, redo lsn=0/36074C0
+2026-06-02 23:08:30.850 +0545 [157604] LOG:  checkpoint starting: immediate force wait
+2026-06-02 23:08:30.866 +0545 [157604] LOG:  checkpoint complete: wrote 26 buffers (0.2%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.004 s, sync=0.004 s, total=0.016 s; sync files=17, longest=0.002 s, average=0.001 s; distance=4805 kB, estimate=6107 kB; lsn=0/3AB8C10, redo lsn=0/3AB8BB8
+2026-06-02 23:08:31.033 +0545 [157604] LOG:  checkpoint starting: immediate force wait
+2026-06-02 23:08:31.050 +0545 [157604] LOG:  checkpoint complete: wrote 3 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.004 s, sync=0.004 s, total=0.017 s; sync files=4, longest=0.002 s, average=0.001 s; distance=4677 kB, estimate=5964 kB; lsn=0/3F4A360, redo lsn=0/3F4A308
+2026-06-02 23:08:43.789 +0545 [166253] LOG:  could not receive data from client: Connection reset by peer
+2026-06-02 23:08:43.999 +0545 [157604] LOG:  checkpoint starting: immediate force wait
+2026-06-02 23:08:44.018 +0545 [157604] LOG:  checkpoint complete: wrote 3 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 1 recycled; write=0.004 s, sync=0.004 s, total=0.019 s; sync files=4, longest=0.002 s, average=0.001 s; distance=4678 kB, estimate=5835 kB; lsn=0/43DBBC0, redo lsn=0/43DBB68
+2026-06-02 23:08:44.285 +0545 [157604] LOG:  checkpoint starting: immediate force wait
+2026-06-02 23:08:44.303 +0545 [157604] LOG:  checkpoint complete: wrote 3 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.004 s, sync=0.003 s, total=0.019 s; sync files=4, longest=0.002 s, average=0.001 s; distance=4678 kB, estimate=5719 kB; lsn=0/486D4E8, redo lsn=0/486D490
+2026-06-02 23:08:44.470 +0545 [157604] LOG:  checkpoint starting: immediate force wait
+2026-06-02 23:08:44.487 +0545 [157604] LOG:  checkpoint complete: wrote 3 buffers (0.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.005 s, sync=0.003 s, total=0.018 s; sync files=4, longest=0.002 s, average=0.001 s; distance=4678 kB, estimate=5615 kB; lsn=0/4CFEEF8, redo lsn=0/4CFEEA0
+2026-06-02 23:11:55.941 +0545 [167053] LOG:  could not receive data from client: Connection reset by peer
+2026-06-02 23:13:44.587 +0545 [157604] LOG:  checkpoint starting: time
+2026-06-02 23:13:57.780 +0545 [157604] LOG:  checkpoint complete: wrote 131 buffers (0.8%), wrote 12 SLRU buffers; 0 WAL file(s) added, 0 removed, 1 recycled; write=13.165 s, sync=0.011 s, total=13.194 s; sync files=67, longest=0.003 s, average=0.001 s; distance=4219 kB, estimate=5476 kB; lsn=0/511DBC8, redo lsn=0/511DB38
+2026-06-02 23:18:44.878 +0545 [157604] LOG:  checkpoint starting: time
+2026-06-02 23:18:51.638 +0545 [157604] LOG:  checkpoint complete: wrote 67 buffers (0.4%), wrote 2 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=6.736 s, sync=0.011 s, total=6.761 s; sync files=43, longest=0.004 s, average=0.001 s; distance=757 kB, estimate=5004 kB; lsn=0/51DB048, redo lsn=0/51DAF48
+2026-06-02 23:19:06.711 +0545 [170244] LOG:  could not receive data from client: Connection reset by peer
+2026-06-02 23:23:44.738 +0545 [157604] LOG:  checkpoint starting: time
+2026-06-02 23:23:50.283 +0545 [157604] LOG:  checkpoint complete: wrote 55 buffers (0.3%), wrote 3 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=5.526 s, sync=0.009 s, total=5.546 s; sync files=32, longest=0.002 s, average=0.001 s; distance=765 kB, estimate=4580 kB; lsn=0/529A458, redo lsn=0/529A3C8
+2026-06-02 23:28:44.349 +0545 [157604] LOG:  checkpoint starting: time
+2026-06-02 23:28:57.024 +0545 [157604] LOG:  checkpoint complete: wrote 126 buffers (0.8%), wrote 17 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=12.648 s, sync=0.016 s, total=12.675 s; sync files=27, longest=0.004 s, average=0.001 s; distance=4678 kB, estimate=4678 kB; lsn=0/572BC38, redo lsn=0/572BBE0
+2026-06-02 23:33:44.124 +0545 [157604] LOG:  checkpoint starting: time
+2026-06-02 23:33:53.086 +0545 [157604] LOG:  checkpoint complete: wrote 89 buffers (0.5%), wrote 5 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=8.940 s, sync=0.010 s, total=8.962 s; sync files=31, longest=0.004 s, average=0.001 s; distance=1517 kB, estimate=4362 kB; lsn=0/58A7428, redo lsn=0/58A7398
+2026-06-02 23:34:01.343 +0545 [157600] LOG:  received smart shutdown request
+2026-06-02 23:34:01.348 +0545 [157600] LOG:  background worker "logical replication launcher" (PID 157609) exited with exit code 1
+2026-06-02 23:34:01.348 +0545 [157604] LOG:  shutting down
+2026-06-02 23:34:01.352 +0545 [157604] LOG:  checkpoint starting: shutdown immediate
+2026-06-02 23:34:01.380 +0545 [157604] LOG:  checkpoint complete: wrote 0 buffers (0.0%), wrote 0 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.009 s, sync=0.001 s, total=0.032 s; sync files=0, longest=0.000 s, average=0.000 s; distance=0 kB, estimate=3925 kB; lsn=0/58A74A0, redo lsn=0/58A74A0
+2026-06-02 23:34:01.435 +0545 [157600] LOG:  database system is shut down
