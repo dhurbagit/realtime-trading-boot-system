@@ -6,6 +6,6 @@ export async function getSignals() {
 }
 
 export async function analyzeSignal(signalId) {
-  const response = await api.post(`/api/signals/${signalId}/analyze`);
+  const response = await api.post(`/api/signals/${signalId}/analyze`, {}, { timeout: 45000 });
   return response.data.data;
 }

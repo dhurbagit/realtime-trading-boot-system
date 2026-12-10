@@ -5,7 +5,9 @@ import LiveActivityLog from "../components/LiveActivityLog.jsx";
 import LivePriceCard from "../components/LivePriceCard.jsx";
 import PaperTradePanel from "../components/PaperTradePanel.jsx";
 import SignalCard from "../components/SignalCard.jsx";
+import { getMarketBrief } from "../api/aiApi.js";
 import { getHistory, getMarketOptions } from "../api/marketApi.js";
+import { getSignals } from "../api/signalApi.js";
 import socket from "../sockets/socket.js";
 
 function Dashboard() {
@@ -18,6 +20,9 @@ function Dashboard() {
   const [latestSignal, setLatestSignal] = useState(null);
   const [logs, setLogs] = useState(["Waiting for backend connection..."]);
   const [alerts, setAlerts] = useState([]);
+  const [aiBrief, setAiBrief] = useState(null);
+  const [briefLoading, setBriefLoading] = useState(false);
+  const [briefError, setBriefError] = useState("");
 
   function addLog(message) {
     setLogs((current) => [`${new Date().toLocaleTimeString()} - ${message}`, ...current].slice(0, 30));
@@ -38,11 +43,29 @@ function Dashboard() {
       setCandles([]);
       setLatestSignal(null);
       setLivePrice(null);
+      setAiBrief(null);
+      setBriefError("");
+
       try {
-        const history = await getHistory({ symbol, interval, limit: 500 });
+        const [history, storedSignals] = await Promise.all([
+          getHistory({ symbol, interval, limit: 500 }).catch(() => []),
+          getSignals().catch(() => [])
+        ]);
+
         if (active) {
           setCandles(history);
-          addLog(`Loaded ${history.length} historical candles for ${symbol}:${interval}`);
+          if (history.length) {
+            setLivePrice(history[history.length - 1].close);
+            addLog(`Loaded ${history.length} historical candles for ${symbol}:${interval}`);
+          }
+          const matchedSignal =
+            storedSignals.find((s) => s.symbol?.name === symbol && s.interval === interval) ||
+            storedSignals.find((s) => s.symbol?.name === symbol) ||
+            storedSignals[0] ||
+            null;
+          if (matchedSignal) {
+            setLatestSignal(matchedSignal);
+          }
         }
       } catch (error) {
         addLog(`History unavailable: ${error.response?.data?.message || error.message}`);
@@ -119,6 +142,20 @@ function Dashboard() {
     };
   }, [symbol, interval]);
 
+  async function handleGenerateBrief() {
+    setBriefLoading(true);
+    setBriefError("");
+    try {
+      const data = await getMarketBrief({ symbol, interval });
+      setAiBrief(data);
+      addLog(`Generated Gemini AI Market Brief for ${symbol}:${interval} (${data.model})`);
+    } catch (error) {
+      setBriefError(error.response?.data?.message || error.message);
+    } finally {
+      setBriefLoading(false);
+    }
+  }
+
   return (
     <div className="dashboard-grid">
       <section className="panel controls-panel">
@@ -134,10 +171,30 @@ function Dashboard() {
             {options.intervals.map((item) => <option key={item}>{item}</option>)}
           </select>
         </label>
+        <button type="button" disabled={briefLoading} onClick={handleGenerateBrief}>
+          {briefLoading ? "Analyzing with Gemini..." : `Gemini Brief for ${symbol}`}
+        </button>
       </section>
       <LivePriceCard symbol={symbol} price={livePrice} connected={connected} />
       <SignalCard signal={latestSignal} />
-      <CandleChart candles={candles} symbol={symbol} interval={interval} />
+      <div className="chart-column">
+        <CandleChart candles={candles} symbol={symbol} interval={interval} />
+        {(aiBrief || briefError) && (
+          <section className="panel">
+            <div className="panel-header">
+              <div>
+                <p className="label">Gemini Live Market Brief</p>
+                <h2>
+                  {symbol} ({interval}) Friendly Summary
+                </h2>
+              </div>
+              {aiBrief?.model && <span className="chat-model-tag">{aiBrief.model}</span>}
+            </div>
+            {briefError && <p className="error-text">{briefError}</p>}
+            {aiBrief && <p className="ai-text">{aiBrief.brief}</p>}
+          </section>
+        )}
+      </div>
       <div className="side-stack">
         <IndicatorPanel candles={candles} />
         <PaperTradePanel latestSignal={latestSignal} livePrice={livePrice} onLog={addLog} />

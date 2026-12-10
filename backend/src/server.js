@@ -11,6 +11,8 @@ const authRoutes = require("./routes/auth.routes");
 const settingsRoutes = require("./routes/settings.routes");
 const analyticsRoutes = require("./routes/analytics.routes");
 const backtestRoutes = require("./routes/backtest.routes");
+const adminRoutes = require("./routes/admin.routes");
+const aiRoutes = require("./routes/ai.routes");
 const { connectDatabase } = require("./config/db");
 const { startBinanceStream } = require("./services/binance.service");
 const { logger } = require("./utils/logger");
@@ -38,6 +40,8 @@ app.use("/api/auth", authRoutes);
 app.use("/api/settings", settingsRoutes);
 app.use("/api/analytics", analyticsRoutes);
 app.use("/api/backtest", backtestRoutes);
+app.use("/api/admin", adminRoutes);
+app.use("/api/ai", aiRoutes);
 
 const PORT = process.env.PORT || 5000;
 

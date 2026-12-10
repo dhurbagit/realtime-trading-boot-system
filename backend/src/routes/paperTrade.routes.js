@@ -6,13 +6,13 @@ const {
   getJournal,
   getAccount
 } = require("../controllers/paperTrade.controller");
-const { optionalAuth } = require("../middleware/auth.middleware");
+const { optionalAuth, rejectViewerWrite } = require("../middleware/auth.middleware");
 
 router.use(optionalAuth);
 router.get("/journal", getJournal);
 router.get("/account", getAccount);
 router.get("/", getPaperTrades);
-router.post("/", createPaperTrade);
-router.post("/:id/close", updatePaperTradeClose);
+router.post("/", rejectViewerWrite, createPaperTrade);
+router.post("/:id/close", rejectViewerWrite, updatePaperTradeClose);
 
 module.exports = router;

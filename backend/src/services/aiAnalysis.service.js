@@ -1,21 +1,24 @@
 const { prisma } = require("../config/db");
+const { runGeminiInteraction, getGeminiStatus } = require("./gemini.service");
 
 function buildPrompt(signal) {
-  return `Explain this paper-trading signal for a beginner.
-Symbol: ${signal.symbol?.name}
+  return `Explain this paper-trading signal in friendly, easy-to-understand terms for a trader:
+Symbol: ${signal.symbol?.name || "UNKNOWN"}
 Interval: ${signal.interval}
-Signal: ${signal.type}
-Confidence: ${signal.confidence}
-Entry: ${signal.entryPrice}
-Stop loss: ${signal.stopLoss}
-Take profit: ${signal.takeProfit}
-Risk reward: ${signal.riskReward}
-Reason: ${signal.reason}
+Signal: ${signal.type} (${signal.strength})
+Confidence: ${signal.confidence}%
+Entry Price: ${signal.entryPrice}
+Stop Loss: ${signal.stopLoss ?? "N/A"}
+Take Profit: ${signal.takeProfit ?? "N/A"}
+Risk Reward: ${signal.riskReward ?? "N/A"}
+Suggested Position Size: ${signal.suggestedPositionSize ?? "N/A"}
+Trigger Reason: ${signal.reason}
 
-Rules:
-- Do not guarantee profit.
-- Do not place or recommend automatic real-money trades.
-- Include a risk warning and invalidation condition.`;
+Structure your answer clearly with:
+1. What this signal means in plain English
+2. Why the indicators triggered it
+3. Risk & invalidation level (what breaks the setup)
+4. Friendly paper-trading reminder (do not guarantee profit or recommend real-money auto-trading).`;
 }
 
 async function explainSignal(signalId, userId = null) {
@@ -26,27 +29,18 @@ async function explainSignal(signalId, userId = null) {
   if (!signal) throw new Error("Signal not found");
 
   const prompt = buildPrompt(signal);
-  let response = "AI explanation is not enabled because OPENAI_API_KEY is missing. Risk warning: paper-trading signals can be wrong and never guarantee profit.";
+  const status = getGeminiStatus();
+  let response =
+    "Gemini AI is not configured yet because GEMINI_API_KEY is missing. Risk warning: paper-trading signals can be wrong and never guarantee profit.";
+  let modelUsed = null;
 
-  if (process.env.OPENAI_API_KEY) {
-    const aiResponse = await fetch("https://api.openai.com/v1/responses", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${process.env.OPENAI_API_KEY}`
-      },
-      body: JSON.stringify({
-        model: process.env.OPENAI_MODEL || "gpt-4.1-mini",
-        input: prompt
-      })
-    });
-
-    if (!aiResponse.ok) throw new Error(`OpenAI request failed with ${aiResponse.status}`);
-    const data = await aiResponse.json();
-    response = data.output_text || response;
+  if (status.configured) {
+    const aiResult = await runGeminiInteraction({ input: prompt });
+    response = aiResult.text;
+    modelUsed = aiResult.model;
   }
 
-  return prisma.aiAnalysisLog.create({
+  const savedLog = await prisma.aiAnalysisLog.create({
     data: {
       signalId: signal.id,
       userId,
@@ -54,6 +48,11 @@ async function explainSignal(signalId, userId = null) {
       response
     }
   });
+
+  return {
+    ...savedLog,
+    model: modelUsed
+  };
 }
 
 module.exports = { explainSignal };
