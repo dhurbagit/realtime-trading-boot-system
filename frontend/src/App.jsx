@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import Navbar from "./components/Navbar.jsx";
+import { Sidebar, TopBar } from "./components/Navbar.jsx";
 import Auth from "./pages/Auth.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
 import Market from "./pages/Market.jsx";
@@ -11,6 +11,12 @@ import Analytics from "./pages/Analytics.jsx";
 import Backtesting from "./pages/Backtesting.jsx";
 import Admin from "./pages/Admin.jsx";
 import AiAssistant from "./pages/AiAssistant.jsx";
+import ScreenerAlerts from "./pages/ScreenerAlerts.jsx";
+import Community from "./pages/Community.jsx";
+import AlertStudio from "./pages/AlertStudio.jsx";
+import LiveTradeAlertsOverlay from "./components/LiveTradeAlertsOverlay.jsx";
+import { RegionProvider } from "./context/RegionContext.jsx";
+import { BotAlertProvider } from "./context/BotAlertContext.jsx";
 import { me } from "./api/authApi.js";
 
 function App() {
@@ -45,13 +51,16 @@ function App() {
   }
 
   const page = useMemo(() => {
-    if (activePage === "AI Coach") return <AiAssistant user={user} />;
+    if (activePage === "Bot Alerts") return <AlertStudio />;
+    if (activePage === "Market Screener") return <ScreenerAlerts />;
+    if (activePage === "Strategy Lab") return <Backtesting />;
+    if (activePage === "AI Assistant") return <AiAssistant user={user} />;
+    if (activePage === "Community") return <Community />;
     if (activePage === "Market") return <Market />;
     if (activePage === "Signals") return <Signals />;
     if (activePage === "Paper Trading") return <PaperTrading />;
-    if (activePage === "Trade Journal") return <TradeJournal />;
-    if (activePage === "Analytics") return <Analytics />;
-    if (activePage === "Backtesting") return <Backtesting />;
+    if (activePage === "Trade History") return <TradeJournal />;
+    if (activePage === "Performance") return <Analytics />;
     if (activePage === "Settings") return <Settings user={user} />;
     if (activePage === "Admin" && (user?.level ?? 0) >= 3) return <Admin user={user} />;
     return <Dashboard />;
@@ -61,8 +70,11 @@ function App() {
     return (
       <section className="auth-shell">
         <div className="panel auth-panel">
-          <p className="label">Paper Trading Platform</p>
-          <h2>Restoring session...</h2>
+          <p className="label">CandleMind</p>
+          <h2>Loading your workspace...</h2>
+          <p className="helper-text" style={{ marginBottom: 0 }}>
+            Checking your session and connecting to live markets.
+          </p>
         </div>
       </section>
     );
@@ -73,10 +85,23 @@ function App() {
   }
 
   return (
-    <div className="app-shell">
-      <Navbar activePage={activePage} onNavigate={setActivePage} user={user} onLogout={handleLogout} />
-      <main className="page-shell">{page}</main>
-    </div>
+    <RegionProvider user={user}>
+      <BotAlertProvider user={user}>
+        <div className="app-shell">
+          <Sidebar activePage={activePage} onNavigate={setActivePage} user={user} />
+          <div className="app-main">
+            <TopBar
+              activePage={activePage}
+              onNavigate={setActivePage}
+              user={user}
+              onLogout={handleLogout}
+            />
+            <main className="page-shell">{page}</main>
+          </div>
+          <LiveTradeAlertsOverlay />
+        </div>
+      </BotAlertProvider>
+    </RegionProvider>
   );
 }
 

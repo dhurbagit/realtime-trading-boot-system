@@ -19,39 +19,58 @@ function SignalCard({ signal }) {
     try {
       setAnalysis(await analyzeSignal(signal.id));
     } catch (err) {
-      setError(err.response?.data?.message || err.message);
+      setError(err.response?.data?.message || "Could not get an AI explanation right now.");
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <section className="panel signal-panel">
+    <section className="panel">
       <div className="panel-header">
         <div>
-          <p className="label">Latest Signal</p>
-          <h2 className={`signal-type ${type.toLowerCase()}`}>{type}</h2>
+          <p className="label">Trading Signal</p>
+          <h2 className={`signal-type ${type.toLowerCase()}`}>
+            {type === "BUY" ? "Buy Signal" : type === "SELL" ? "Sell Signal" : "Hold / Wait"}
+          </h2>
         </div>
-        <span>{signal?.strength || "WEAK"}</span>
+        <span className="role-badge">{signal?.strength || "WEAK"} Strength</span>
       </div>
+
       <div className="signal-grid">
-        <span>Confidence</span>
-        <strong>{signal?.confidence ?? 0}%</strong>
-        <span>Entry</span>
-        <strong>{signal?.entryPrice ? Number(signal.entryPrice).toFixed(2) : "-"}</strong>
-        <span>Stop Loss</span>
-        <strong>{signal?.stopLoss ? Number(signal.stopLoss).toFixed(2) : "-"}</strong>
-        <span>Take Profit</span>
-        <strong>{signal?.takeProfit ? Number(signal.takeProfit).toFixed(2) : "-"}</strong>
-        <span>Risk Reward</span>
-        <strong>{signal?.riskReward || "-"}</strong>
-        <span>Size</span>
-        <strong>{signal?.suggestedPositionSize ? Number(signal.suggestedPositionSize).toFixed(6) : "-"}</strong>
+        <div className="signal-grid-item">
+          <span>Confidence</span>
+          <strong>{signal?.confidence ?? 0}%</strong>
+        </div>
+        <div className="signal-grid-item">
+          <span>Entry Price</span>
+          <strong>{signal?.entryPrice ? `$${Number(signal.entryPrice).toFixed(2)}` : "-"}</strong>
+        </div>
+        <div className="signal-grid-item">
+          <span>Stop Loss</span>
+          <strong className="down-text">{signal?.stopLoss ? `$${Number(signal.stopLoss).toFixed(2)}` : "-"}</strong>
+        </div>
+        <div className="signal-grid-item">
+          <span>Take Profit</span>
+          <strong className="up-text">{signal?.takeProfit ? `$${Number(signal.takeProfit).toFixed(2)}` : "-"}</strong>
+        </div>
+        <div className="signal-grid-item">
+          <span>Risk / Reward</span>
+          <strong>{signal?.riskReward ? `1 : ${signal.riskReward}` : "-"}</strong>
+        </div>
+        <div className="signal-grid-item">
+          <span>Suggested Size</span>
+          <strong>{signal?.suggestedPositionSize ? Number(signal.suggestedPositionSize).toFixed(4) : "-"}</strong>
+        </div>
       </div>
-      <p className="reason">{signal?.reason || "Waiting for closed candles and indicator history."}</p>
+
+      <p className="reason" style={{ marginBottom: 12 }}>
+        {signal?.reason || "Watching live candles — a Buy or Sell signal appears once trend and momentum align."}
+      </p>
+
       {signal?.id && (
-        <button disabled={loading} onClick={handleAnalyze} type="button">
-          {loading ? "Asking Gemini AI..." : "Explain with Gemini AI"}
+        <button className="btn-primary" disabled={loading} onClick={handleAnalyze} type="button">
+          {loading ? "Asking Gemini AI..." : "Explain Signal with AI"}
         </button>
       )}
       {error && <p className="error-text">{error}</p>}

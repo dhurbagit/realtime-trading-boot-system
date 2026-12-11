@@ -15,12 +15,12 @@ export async function getTradeJournal() {
   return response.data.data;
 }
 
-export async function openPaperTrade({ signalId, quantity }) {
-  const response = await api.post("/api/paper-trades", { signalId, quantity });
+export async function openPaperTrade(payload) {
+  const response = await api.post("/api/paper-trades", payload);
   return response.data.data;
 }
 
-export async function closePaperTrade({ tradeId, exitPrice }) {
-  const response = await api.post(`/api/paper-trades/${tradeId}/close`, { exitPrice });
+export async function closePaperTrade({ tradeId, exitPrice, reason }) {
+  const response = await api.post(`/api/paper-trades/${tradeId}/close`, { exitPrice, reason });
   return response.data.data;
 }

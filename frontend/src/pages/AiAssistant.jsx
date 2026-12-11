@@ -1,16 +1,19 @@
 import { useEffect, useState } from "react";
 import { chatWithAi, getAiStatus } from "../api/aiApi";
 import { getMarketOptions } from "../api/marketApi";
+import TradeActionBar from "../components/TradeActionBar.jsx";
+import { useRegion } from "../context/RegionContext.jsx";
 
 const QUICK_PROMPTS = [
+  "Am I good to buy right now?",
+  "Should I sell right now?",
   "How does the current market look right now? Explain simply.",
   "Explain the latest trading signal and whether risk-reward looks good.",
-  "Review my paper trading balance and open/closed trades.",
-  "Suggest a beginner-safe position size for my current balance.",
-  "What stop loss and invalidation rules should I watch?"
+  "Review my paper trading balance and open/closed trades."
 ];
 
 function AiAssistant({ user }) {
+  const { region, regionCode } = useRegion();
   const [symbol, setSymbol] = useState("BTCUSDT");
   const [interval, setIntervalValue] = useState("1m");
   const [options, setOptions] = useState({
@@ -50,13 +53,19 @@ function AiAssistant({ user }) {
         message: trimmed,
         previousInteractionId,
         symbol,
-        interval
+        interval,
+        region: regionCode
       });
       setPreviousInteractionId(data.interactionId || null);
       setContextSummary(data.contextSummary || null);
       setMessages((prev) => [
         ...prev,
-        { role: "assistant", text: data.reply, model: data.model }
+        {
+          role: "assistant",
+          text: data.reply,
+          model: data.model,
+          tradeAction: data.tradeAction || null
+        }
       ]);
     } catch (err) {
       setError(err.response?.data?.message || err.message);
@@ -86,15 +95,15 @@ function AiAssistant({ user }) {
     <section className="panel ai-shell">
       <div className="panel-header">
         <div>
-          <p className="label">Gemini AI Copilot</p>
-          <h2>Interactive Trading Coach</h2>
+          <p className="label">Gemini AI Trading Assistant</p>
+          <h2>Ask About Markets, Signals &amp; Risk</h2>
         </div>
         <div className="ai-header-meta">
           <span className={`status ${status?.configured ? "online" : "offline"}`}>
-            {status?.configured ? `Gemini Ready · ${status.primaryModel}` : "Gemini Not Configured"}
+            {status?.configured ? `AI Ready · ${status.primaryModel}` : "AI Not Connected"}
           </span>
-          <button type="button" onClick={handleReset}>
-            New Chat
+          <button type="button" className="btn-sm" onClick={handleReset}>
+            Start Fresh Chat
           </button>
         </div>
       </div>
@@ -116,21 +125,22 @@ function AiAssistant({ user }) {
             ))}
           </select>
         </label>
-        {contextSummary && (
-          <div className="ai-pills">
-            {contextSummary.price !== null && (
-              <span className="role-badge">
-                {contextSummary.symbol}: ${Number(contextSummary.price).toFixed(2)}
-              </span>
-            )}
-            {contextSummary.balance !== null && (
-              <span className="role-badge">
-                Paper Balance: ${Number(contextSummary.balance).toFixed(2)}
-              </span>
-            )}
-            <span className="role-badge">Open Trades: {contextSummary.openTrades}</span>
-          </div>
-        )}
+        <div className="ai-pills">
+          <span className="role-badge">
+            {region.flag} {region.shortName} · {region.currency} · {region.timezone}
+          </span>
+          {contextSummary?.price !== null && contextSummary?.price !== undefined && (
+            <span className="role-badge">
+              {contextSummary.symbol}: ${Number(contextSummary.price).toFixed(2)}
+            </span>
+          )}
+          {contextSummary?.balance !== null && contextSummary?.balance !== undefined && (
+            <span className="role-badge">
+              Paper Balance: ${Number(contextSummary.balance).toFixed(2)}
+            </span>
+          )}
+          {contextSummary && <span className="role-badge">Open Trades: {contextSummary.openTrades}</span>}
+        </div>
       </div>
 
       <div className="quick-prompts">
@@ -155,6 +165,9 @@ function AiAssistant({ user }) {
               {msg.model && <span className="chat-model-tag">{msg.model}</span>}
             </div>
             <p className="ai-text">{msg.text}</p>
+            {msg.role === "assistant" && msg.tradeAction && (
+              <TradeActionBar action={msg.tradeAction} />
+            )}
           </article>
         ))}
         {loading && (
@@ -174,8 +187,8 @@ function AiAssistant({ user }) {
           placeholder={`Ask Gemini anything about ${symbol} (${interval}), signals, risk, or your paper trades...`}
           disabled={loading}
         />
-        <button type="submit" disabled={loading || !input.trim()}>
-          {loading ? "Thinking..." : "Ask AI"}
+        <button type="submit" className="btn-primary" disabled={loading || !input.trim()}>
+          {loading ? "Thinking..." : "Send Message"}
         </button>
       </form>
     </section>

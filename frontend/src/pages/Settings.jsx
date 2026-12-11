@@ -1,11 +1,15 @@
 import { useEffect, useState } from "react";
 import { getAiStatus, updateGeminiConfig } from "../api/aiApi";
+import { testRegionFeed } from "../api/marketApi";
 import { getSettings, saveSettings } from "../api/settingsApi";
+import { useRegion } from "../context/RegionContext.jsx";
 
 function Settings({ user }) {
+  const { regions, region, regionCode, selectRegion, formatLocalMoney } = useRegion();
   const [settings, setSettings] = useState({
     symbol: "BTCUSDT",
     interval: "1m",
+    region: regionCode || "GLOBAL",
     riskPerTrade: 1,
     maxOpenTrades: 3,
     isEnabled: true,
@@ -19,6 +23,9 @@ function Settings({ user }) {
   const [geminiForm, setGeminiForm] = useState({ apiKey: "", model: "gemini-3.5-flash-lite" });
   const [aiMessage, setAiMessage] = useState("");
   const [aiError, setAiError] = useState("");
+
+  const [testResult, setTestResult] = useState(null);
+  const [testing, setTesting] = useState(false);
 
   const isAdmin = (user?.level ?? 0) >= 4;
 
@@ -37,6 +44,10 @@ function Settings({ user }) {
       .catch(() => null);
   }, []);
 
+  useEffect(() => {
+    setSettings((prev) => ({ ...prev, region: regionCode }));
+  }, [regionCode]);
+
   async function handleSave(event) {
     event.preventDefault();
     setMessage("");
@@ -44,6 +55,7 @@ function Settings({ user }) {
     try {
       const saved = await saveSettings(settings);
       setSettings((prev) => ({ ...prev, ...saved }));
+      if (saved?.region) selectRegion(saved.region);
       setMessage("Settings saved");
     } catch (err) {
       setError(err.response?.data?.message || err.message);
@@ -68,8 +80,91 @@ function Settings({ user }) {
     }
   }
 
+  async function handleTestSelectedRegion(codeToTest) {
+    setTesting(true);
+    setTestResult(null);
+    try {
+      const result = await testRegionFeed({
+        region: codeToTest || regionCode,
+        symbol: settings.symbol || "BTCUSDT"
+      });
+      setTestResult(result);
+    } catch (err) {
+      setTestResult({ ok: false, error: err.response?.data?.message || err.message });
+    } finally {
+      setTesting(false);
+    }
+  }
+
   return (
     <div className="admin-stack">
+      <section className="panel">
+        <div className="panel-header">
+          <div>
+            <p className="label">Global Access</p>
+            <h2>World Region &amp; Market Data Feed</h2>
+          </div>
+          <button
+            type="button"
+            className="btn-primary"
+            disabled={testing}
+            onClick={() => handleTestSelectedRegion(regionCode)}
+          >
+            {testing ? "Checking Connection..." : `Check ${region.shortName} Connection`}
+          </button>
+        </div>
+        <p className="helper-text">
+          Select your country or region to route live market prices automatically, see values in your local currency, use your local clock, and get region-aware AI summaries.
+        </p>
+
+        <div className="region-cards-grid">
+          {regions.map((item) => {
+            const active = item.code === regionCode;
+            return (
+              <button
+                key={item.code}
+                type="button"
+                className={`region-card ${active ? "active" : ""}`}
+                onClick={() => selectRegion(item.code)}
+              >
+                <div className="region-card-top">
+                  <strong>
+                    {item.flag} {item.shortName}
+                  </strong>
+                  <span className="role-badge">{item.currency}</span>
+                </div>
+                <span className="region-card-sub">{item.exchangeLabel}</span>
+                <span className="region-card-sub">{item.timezone}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="indicator-list" style={{ marginTop: 14 }}>
+          <div><span>Selected Region</span><strong>{region.flag} {region.name}</strong></div>
+          <div><span>Exchange Feed</span><strong>{region.exchangeLabel}</strong></div>
+          <div><span>Timezone &amp; Currency</span><strong>{region.timezone} · {region.currency} ({region.currencySymbol.trim()})</strong></div>
+          <div><span>Regional Guidance</span><strong>{region.marketNote}</strong></div>
+        </div>
+
+        {testResult && (
+          <div className={`ai-response-box region-test-banner ${testResult.ok ? "ok" : "fail"}`}>
+            {testResult.ok ? (
+              <p className="reason" style={{ margin: 0 }}>
+                <strong>Connected ({testResult.latencyMs}ms)</strong> · Active Endpoint:{" "}
+                <code>{testResult.activeEndpoint}</code> · {testResult.symbol}:{" "}
+                <strong>${Number(testResult.priceUsd).toLocaleString()}</strong>
+                {region.currency !== "USD" && ` (≈ ${formatLocalMoney(testResult.priceUsd)})`}
+              </p>
+            ) : (
+              <p className="error-text" style={{ margin: 0 }}>
+                Connection test failed: {testResult.error || "No endpoints reachable"}
+              </p>
+            )}
+          </div>
+        )}
+      </section>
+
       <section className="panel">
         <div className="panel-header">
           <div>
@@ -78,6 +173,21 @@ function Settings({ user }) {
           </div>
         </div>
         <form className="settings-grid" onSubmit={handleSave}>
+          <label>Default World Region
+            <select
+              value={settings.region}
+              onChange={(event) => {
+                setSettings({ ...settings, region: event.target.value });
+                selectRegion(event.target.value);
+              }}
+            >
+              {regions.map((item) => (
+                <option key={item.code} value={item.code}>
+                  {item.flag} {item.name} ({item.currency})
+                </option>
+              ))}
+            </select>
+          </label>
           <label>Default Symbol<input value={settings.symbol} onChange={(event) => setSettings({ ...settings, symbol: event.target.value.toUpperCase() })} /></label>
           <label>Default Interval
             <select value={settings.interval} onChange={(event) => setSettings({ ...settings, interval: event.target.value })}>
@@ -86,12 +196,12 @@ function Settings({ user }) {
           </label>
           <label>Risk Per Trade %<input type="number" step="0.1" value={settings.riskPerTrade} onChange={(event) => setSettings({ ...settings, riskPerTrade: Number(event.target.value) })} /></label>
           <label>Max Open Trades<input type="number" value={settings.maxOpenTrades} onChange={(event) => setSettings({ ...settings, maxOpenTrades: Number(event.target.value) })} /></label>
-          <label><input type="checkbox" checked={settings.isEnabled} onChange={(event) => setSettings({ ...settings, isEnabled: event.target.checked })} /> Enable Signal Creation</label>
-          <label><input type="checkbox" checked={settings.paperTradingOnly} readOnly /> Paper Trading Mode Only</label>
-          <label><input type="checkbox" checked={settings.aiExplanationEnabled} onChange={(event) => setSettings({ ...settings, aiExplanationEnabled: event.target.checked })} /> AI Explanation Enabled</label>
-          <button type="submit">Save Settings</button>
+          <label className="checkbox-label"><input type="checkbox" checked={settings.isEnabled} onChange={(event) => setSettings({ ...settings, isEnabled: event.target.checked })} /> Generate live trading signals</label>
+          <label className="checkbox-label"><input type="checkbox" checked={settings.paperTradingOnly} readOnly /> Practice mode only (virtual money)</label>
+          <label className="checkbox-label"><input type="checkbox" checked={settings.aiExplanationEnabled} onChange={(event) => setSettings({ ...settings, aiExplanationEnabled: event.target.checked })} /> Enable Gemini AI explanations</label>
+          <button type="submit" className="btn-primary">Save Preferences</button>
         </form>
-        {message && <p className="reason">{message}</p>}
+        {message && <p className="success-text">{message}</p>}
         {error && <p className="error-text">{error}</p>}
       </section>
 
@@ -135,15 +245,15 @@ function Settings({ user }) {
                 ))}
               </select>
             </label>
-            <button type="submit">Update Gemini Configuration</button>
+            <button type="submit" className="btn-primary">Save Gemini Settings</button>
           </form>
         ) : (
-          <p className="reason" style={{ marginTop: 12 }}>
-            Gemini AI is active for your account. Only Admin (Level 4+) can rotate the API key.
+          <p className="helper-text" style={{ marginTop: 12, marginBottom: 0 }}>
+            Gemini AI is active for your account. Only Admins (Level 4+) can change the API key.
           </p>
         )}
 
-        {aiMessage && <p className="reason">{aiMessage}</p>}
+        {aiMessage && <p className="success-text">{aiMessage}</p>}
         {aiError && <p className="error-text">{aiError}</p>}
       </section>
     </div>

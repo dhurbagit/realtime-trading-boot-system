@@ -44,13 +44,16 @@ function Analytics() {
       <section className="panel">
         <div className="panel-header">
           <div>
-            <p className="label">Analytics</p>
-            <h2>Performance Summary</h2>
+            <p className="label">Performance Overview</p>
+            <h2>Your Practice Trading Stats</h2>
           </div>
-          <button type="button" disabled={loadingCoach} onClick={handleCoachReview}>
-            {loadingCoach ? "Reviewing with Gemini..." : "Ask Gemini Coach"}
+          <button type="button" className="btn-primary" disabled={loadingCoach} onClick={handleCoachReview}>
+            {loadingCoach ? "Reviewing with AI..." : "Get AI Performance Review"}
           </button>
         </div>
+        <p className="helper-text">
+          Track your win rate, profit &amp; loss, and risk-reward consistency across all practice trades.
+        </p>
         <div className="analytics-grid">
           {cards.map(([label, value]) => (
             <div className="metric-card" key={label}>
