@@ -1,5 +1,11 @@
 const { prisma } = require("../config/db");
-const { supportedSymbols, supportedIntervals, fetchHistoricalCandles } = require("../services/binance.service");
+const { REGIONS, getRegion, getActiveGlobalSessions } = require("../config/regions");
+const {
+  supportedSymbols,
+  supportedIntervals,
+  fetchHistoricalCandles,
+  testRegionConnectivity
+} = require("../services/binance.service");
 const { success } = require("../utils/response");
 
 const defaultSymbols = supportedSymbols.map((name) => ({
@@ -73,16 +79,38 @@ async function getHistory(req, res) {
     const symbol = String(req.query.symbol || "BTCUSDT").toUpperCase();
     const interval = String(req.query.interval || "1m");
     const limit = Math.min(Number(req.query.limit || 500), 1000);
+    const region = getRegion(req.query.region).code;
 
-    const candles = await fetchHistoricalCandles({ symbol, interval, limit, store: true });
-    return success(res, candles, "Historical candles loaded and stored");
+    const candles = await fetchHistoricalCandles({ symbol, interval, limit, store: true, region });
+    return success(res, candles, `Historical candles loaded (${region})`);
   } catch (err) {
     return res.status(400).json({ success: false, message: err.message });
   }
 }
 
 async function getOptions(req, res) {
-  return success(res, { symbols: supportedSymbols, intervals: supportedIntervals });
+  return success(res, {
+    symbols: supportedSymbols,
+    intervals: supportedIntervals,
+    regions: REGIONS
+  });
 }
 
-module.exports = { getSymbols, getCandles, getHistory, getOptions };
+async function getRegions(req, res) {
+  return success(res, {
+    regions: REGIONS,
+    sessions: getActiveGlobalSessions()
+  });
+}
+
+async function testRegion(req, res) {
+  try {
+    const { region = "GLOBAL", symbol = "BTCUSDT" } = req.body || {};
+    const result = await testRegionConnectivity({ region, symbol });
+    return success(res, result, result.ok ? "Region feed connected" : "Region feed unreachable");
+  } catch (err) {
+    return res.status(400).json({ success: false, message: err.message });
+  }
+}
+
+module.exports = { getSymbols, getCandles, getHistory, getOptions, getRegions, testRegion };

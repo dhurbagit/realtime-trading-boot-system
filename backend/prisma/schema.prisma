@@ -36,6 +36,25 @@ enum PaperTradeStatus {
   CLOSED
 }
 
+enum AlertCondition {
+  PRICE_ABOVE
+  PRICE_BELOW
+  RSI_ABOVE
+  RSI_BELOW
+}
+
+enum AlertStatus {
+  ACTIVE
+  TRIGGERED
+  CANCELLED
+}
+
+enum IdeaBias {
+  LONG
+  SHORT
+  NEUTRAL
+}
+
 model User {
   id               Int               @id @default(autoincrement())
   name             String
@@ -50,20 +69,31 @@ model User {
   botSettings      BotSetting[]
   aiAnalysisLogs   AiAnalysisLog[]
   exchangeAccounts ExchangeAccount[]
+  priceAlerts      PriceAlert[]
+  chartDrawings    ChartDrawing[]
+  pineScripts      PineScript[]
+  backtestRuns     BacktestRun[]
+  tradingIdeas     TradingIdea[]
+  ideaComments     IdeaComment[]
+  liveOrderLogs    LiveOrderLog[]
 }
 
 model Symbol {
-  id          Int          @id @default(autoincrement())
-  name        String       @unique
-  baseAsset   String
-  quoteAsset  String
-  isActive    Boolean      @default(true)
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
-  candles     Candle[]
-  indicators  Indicator[]
-  signals     Signal[]
-  paperTrades PaperTrade[]
+  id              Int              @id @default(autoincrement())
+  name            String           @unique
+  baseAsset       String
+  quoteAsset      String
+  isActive        Boolean          @default(true)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  candles         Candle[]
+  indicators      Indicator[]
+  signals         Signal[]
+  paperTrades     PaperTrade[]
+  marketSnapshots MarketSnapshot[]
+  priceAlerts     PriceAlert[]
+  chartDrawings   ChartDrawing[]
+  tradingIdeas    TradingIdea[]
 }
 
 model Candle {
@@ -173,11 +203,15 @@ model BotSetting {
   userId               Int?
   symbol               String
   interval             String
+  region               String   @default("GLOBAL")
   isEnabled            Boolean  @default(true)
   riskPerTrade         Decimal  @default(1) @db.Decimal(10, 4)
   maxOpenTrades        Int      @default(3)
   paperTradingOnly     Boolean  @default(true)
   aiExplanationEnabled Boolean  @default(false)
+  entryRules           Json?
+  exitRules            Json?
+  alertChannels        Json?
   createdAt            DateTime @default(now())
   updatedAt            DateTime @updatedAt
   user                 User?    @relation(fields: [userId], references: [id])
@@ -201,13 +235,166 @@ model PaperAccount {
 }
 
 model ExchangeAccount {
-  id                 Int      @id @default(autoincrement())
+  id                 Int            @id @default(autoincrement())
   userId             Int
   exchangeName       String
+  brokerType         String         @default("BINANCE_TESTNET")
+  endpointUrl        String?
+  accountRef         String?
+  serverName         String?
   apiKeyEncrypted    String
   apiSecretEncrypted String
-  isActive           Boolean  @default(false)
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
-  user               User     @relation(fields: [userId], references: [id])
+  maxOrderUsd        Decimal        @default(100) @db.Decimal(20, 8)
+  killSwitch         Boolean        @default(false)
+  isActive           Boolean        @default(false)
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+  user               User           @relation(fields: [userId], references: [id])
+  liveOrderLogs      LiveOrderLog[]
+}
+
+model LiveOrderLog {
+  id                Int              @id @default(autoincrement())
+  userId            Int
+  exchangeAccountId Int?
+  brokerType        String
+  symbol            String
+  side              String
+  orderType         String           @default("MARKET")
+  quantity          Decimal          @db.Decimal(20, 8)
+  requestedPrice    Decimal?         @db.Decimal(20, 8)
+  executedPrice     Decimal?         @db.Decimal(20, 8)
+  stopLoss          Decimal?         @db.Decimal(20, 8)
+  takeProfit        Decimal?         @db.Decimal(20, 8)
+  externalOrderId   String?
+  status            String           @default("PENDING")
+  mode              String           @default("TESTNET")
+  responseRaw       String?
+  errorMessage      String?
+  createdAt         DateTime         @default(now())
+  user              User             @relation(fields: [userId], references: [id])
+  exchangeAccount   ExchangeAccount? @relation(fields: [exchangeAccountId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+}
+
+model MarketSnapshot {
+  id             Int      @id @default(autoincrement())
+  symbolId       Int
+  price          Decimal  @db.Decimal(20, 8)
+  changePercent  Decimal  @db.Decimal(10, 4)
+  high24h        Decimal  @db.Decimal(20, 8)
+  low24h         Decimal  @db.Decimal(20, 8)
+  volume24h      Decimal  @db.Decimal(30, 8)
+  quoteVolume24h Decimal  @db.Decimal(30, 8)
+  rsi14          Decimal? @db.Decimal(10, 4)
+  ema20          Decimal? @db.Decimal(20, 8)
+  ema50          Decimal? @db.Decimal(20, 8)
+  rating         String   @default("NEUTRAL")
+  capturedAt     DateTime @default(now())
+  symbol         Symbol   @relation(fields: [symbolId], references: [id])
+
+  @@index([symbolId, capturedAt])
+}
+
+model PriceAlert {
+  id             Int            @id @default(autoincrement())
+  userId         Int?
+  symbolId       Int
+  condition      AlertCondition
+  targetValue    Decimal        @db.Decimal(20, 8)
+  note           String?
+  status         AlertStatus    @default(ACTIVE)
+  triggeredPrice Decimal?       @db.Decimal(20, 8)
+  triggeredAt    DateTime?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  user           User?          @relation(fields: [userId], references: [id])
+  symbol         Symbol         @relation(fields: [symbolId], references: [id])
+
+  @@index([symbolId, status])
+}
+
+model ChartDrawing {
+  id        Int       @id @default(autoincrement())
+  userId    Int?
+  symbolId  Int
+  interval  String
+  type      String    @default("HORIZONTAL_LINE")
+  label     String?
+  price     Decimal   @db.Decimal(20, 8)
+  endPrice  Decimal?  @db.Decimal(20, 8)
+  startTime DateTime?
+  endTime   DateTime?
+  color     String    @default("#f59e0b")
+  createdAt DateTime  @default(now())
+  user      User?     @relation(fields: [userId], references: [id])
+  symbol    Symbol    @relation(fields: [symbolId], references: [id])
+
+  @@index([symbolId, interval])
+}
+
+model PineScript {
+  id           Int           @id @default(autoincrement())
+  userId       Int?
+  name         String
+  description  String?
+  code         String
+  symbol       String        @default("BTCUSDT")
+  interval     String        @default("1m")
+  isPublic     Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  user         User?         @relation(fields: [userId], references: [id])
+  backtestRuns BacktestRun[]
+}
+
+model BacktestRun {
+  id            Int         @id @default(autoincrement())
+  userId        Int?
+  pineScriptId  Int?
+  symbol        String
+  interval      String
+  strategy      String
+  candlesTested Int         @default(0)
+  totalTrades   Int         @default(0)
+  winRate       Decimal     @db.Decimal(10, 4)
+  profitLoss    Decimal     @db.Decimal(20, 8)
+  maxDrawdown   Decimal     @db.Decimal(20, 8)
+  averageProfit Decimal     @db.Decimal(20, 8)
+  averageLoss   Decimal     @db.Decimal(20, 8)
+  createdAt     DateTime    @default(now())
+  user          User?       @relation(fields: [userId], references: [id])
+  pineScript    PineScript? @relation(fields: [pineScriptId], references: [id])
+}
+
+model TradingIdea {
+  id         Int           @id @default(autoincrement())
+  userId     Int?
+  symbolId   Int
+  interval   String        @default("1h")
+  bias       IdeaBias      @default(NEUTRAL)
+  title      String
+  analysis   String
+  entryPrice Decimal?      @db.Decimal(20, 8)
+  stopLoss   Decimal?      @db.Decimal(20, 8)
+  takeProfit Decimal?      @db.Decimal(20, 8)
+  likesCount Int           @default(0)
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+  user       User?         @relation(fields: [userId], references: [id])
+  symbol     Symbol        @relation(fields: [symbolId], references: [id])
+  comments   IdeaComment[]
+
+  @@index([symbolId, createdAt])
+}
+
+model IdeaComment {
+  id        Int         @id @default(autoincrement())
+  ideaId    Int
+  userId    Int?
+  content   String
+  createdAt DateTime    @default(now())
+  idea      TradingIdea @relation(fields: [ideaId], references: [id], onDelete: Cascade)
+  user      User?       @relation(fields: [userId], references: [id])
 }

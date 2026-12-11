@@ -1,9 +1,9 @@
 const SEED_SYMBOLS = [
-  { name: "BTCUSDT", baseAsset: "BTC", quoteAsset: "USDT", basePrice: 88500 },
-  { name: "ETHUSDT", baseAsset: "ETH", quoteAsset: "USDT", basePrice: 3150 },
-  { name: "BNBUSDT", baseAsset: "BNB", quoteAsset: "USDT", basePrice: 645 },
-  { name: "SOLUSDT", baseAsset: "SOL", quoteAsset: "USDT", basePrice: 178 },
-  { name: "XRPUSDT", baseAsset: "XRP", quoteAsset: "USDT", basePrice: 2.35 }
+  { name: "BTCUSDT", baseAsset: "BTC", quoteAsset: "USDT" },
+  { name: "ETHUSDT", baseAsset: "ETH", quoteAsset: "USDT" },
+  { name: "BNBUSDT", baseAsset: "BNB", quoteAsset: "USDT" },
+  { name: "SOLUSDT", baseAsset: "SOL", quoteAsset: "USDT" },
+  { name: "XRPUSDT", baseAsset: "XRP", quoteAsset: "USDT" }
 ];
 
 async function seedSymbols(prisma) {
@@ -25,7 +25,7 @@ async function seedSymbols(prisma) {
       }
     });
 
-    symbolsByName[item.name] = { ...symbol, basePrice: item.basePrice };
+    symbolsByName[item.name] = symbol;
   }
 
   return symbolsByName;

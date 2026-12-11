@@ -2,6 +2,7 @@ const fs = require("fs");
 const path = require("path");
 const { GoogleGenAI } = require("@google/genai");
 const { prisma } = require("../config/db");
+const { getRegion } = require("../config/regions");
 const { calculateIndicators } = require("./indicator.service");
 const { getAnalyticsSummary } = require("./analytics.service");
 const { getOrCreatePaperAccount } = require("./paperTrade.service");
@@ -230,7 +231,78 @@ async function buildLiveTradingContext({ userId = null, symbol = "BTCUSDT", inte
   };
 }
 
-async function chatWithTradingBot({ message, previousInteractionId = null, symbol = "BTCUSDT", interval = "1m", user = null }) {
+function extractTradeAction(rawText, context) {
+  const tagRegex = /\[TRADE_ACTION:\s*(BUY|SELL|HOLD)(?:\s*\|\s*CONFIDENCE:\s*(\d+))?(?:\s*\|\s*SL:\s*([\d.]+))?(?:\s*\|\s*TP:\s*([\d.]+))?\s*\]/i;
+  const match = String(rawText || "").match(tagRegex);
+  const cleanText = String(rawText || "").replace(tagRegex, "").trim();
+
+  const price = context.latestCandle?.close ?? null;
+  const matchedSignal =
+    context.latestSignals?.find((s) => s.symbol === context.symbol) || context.latestSignals?.[0] || null;
+
+  let recommendation = match ? match[1].toUpperCase() : null;
+  if (!recommendation) {
+    if (matchedSignal && ["BUY", "SELL"].includes(matchedSignal.type)) {
+      recommendation = matchedSignal.type;
+    } else if (/\b(good to buy|consider buying|bullish buy|lean buy|recommend buy)\b/i.test(cleanText)) {
+      recommendation = "BUY";
+    } else if (/\b(good to sell|consider selling|bearish sell|lean sell|recommend sell)\b/i.test(cleanText)) {
+      recommendation = "SELL";
+    } else {
+      recommendation = "HOLD";
+    }
+  }
+
+  const confidence = match?.[2] ? Number(match[2]) : matchedSignal?.confidence ?? 55;
+  const entryPrice = price ? Number(price) : matchedSignal?.entryPrice ?? null;
+  const parsedSl = match?.[3] ? Number(match[3]) : null;
+  const parsedTp = match?.[4] ? Number(match[4]) : null;
+
+  const stopLoss =
+    parsedSl && parsedSl > 0
+      ? parsedSl
+      : entryPrice
+      ? Number((recommendation === "SELL" ? entryPrice * 1.01 : entryPrice * 0.99).toFixed(4))
+      : null;
+
+  const takeProfit =
+    parsedTp && parsedTp > 0
+      ? parsedTp
+      : entryPrice
+      ? Number((recommendation === "SELL" ? entryPrice * 0.98 : entryPrice * 1.02).toFixed(4))
+      : null;
+
+  const balance = Number(context.account?.balance ?? 10000);
+  const riskPct = Number(context.settings?.riskPerTrade ?? 1) / 100;
+  const riskDist = entryPrice && stopLoss ? Math.abs(entryPrice - stopLoss) : 0;
+  const suggestedQuantity =
+    riskDist > 0 && balance > 0
+      ? Number(Math.max(0.001, Math.min((balance * riskPct) / riskDist, balance / (entryPrice || 1))).toFixed(4))
+      : 0.01;
+
+  return {
+    cleanText,
+    tradeAction: {
+      recommendation,
+      symbol: context.symbol,
+      interval: context.interval,
+      entryPrice,
+      stopLoss,
+      takeProfit,
+      suggestedQuantity,
+      confidence
+    }
+  };
+}
+
+async function chatWithTradingBot({
+  message,
+  previousInteractionId = null,
+  symbol = "BTCUSDT",
+  interval = "1m",
+  region = null,
+  user = null
+}) {
   if (!message || !String(message).trim()) {
     throw new Error("Message is required");
   }
@@ -240,9 +312,12 @@ async function chatWithTradingBot({ message, previousInteractionId = null, symbo
     symbol,
     interval
   });
+  const activeRegion = getRegion(region || context.settings?.region || "GLOBAL");
 
   const prompt = `Live Bot Context (Paper Trading Mode Only):
 User: ${user ? `${user.name} (${user.role}, Level ${user.level})` : "Guest"}
+Selected World Region: ${activeRegion.name} (${activeRegion.code}) · Timezone: ${activeRegion.timezone} · Local Currency: ${activeRegion.currency} (~${activeRegion.usdRate} per 1 USD) · Feed: ${activeRegion.exchangeLabel}
+Regional Note: ${activeRegion.marketNote}
 Focused Market: ${context.symbol} (${context.interval})
 Latest Candle: ${context.latestCandle ? JSON.stringify(context.latestCandle) : "No candles stored yet"}
 Technical Indicators: ${context.indicators ? JSON.stringify(context.indicators) : "Unavailable"}
@@ -253,20 +328,28 @@ Bot Settings: ${JSON.stringify(context.settings)}
 Analytics Summary: ${JSON.stringify(context.analytics)}
 
 User Question:
-${String(message).trim()}`;
+${String(message).trim()}
+
+IMPORTANT FORMATTING RULE:
+At the very end of your response, on its own last line, ALWAYS append a structured action tag for the app's Buy/Sell UI buttons using this exact format (choose BUY if bullish setup looks favorable, SELL if bearish setup looks favorable, or HOLD if mixed/unclear):
+[TRADE_ACTION: BUY|SELL|HOLD | CONFIDENCE: 0-100 | SL: number | TP: number]`;
 
   const result = await runGeminiInteraction({
     input: prompt,
     previousInteractionId
   });
 
+  const { cleanText, tradeAction } = extractTradeAction(result.text, context);
+
   return {
-    reply: result.text,
+    reply: cleanText,
     model: result.model,
     interactionId: result.interactionId,
+    tradeAction,
     contextSummary: {
       symbol: context.symbol,
       interval: context.interval,
+      region: activeRegion.code,
       price: context.latestCandle?.close ?? null,
       balance: context.account?.balance ?? null,
       openTrades: context.analytics?.openTrades ?? 0
@@ -274,10 +357,11 @@ ${String(message).trim()}`;
   };
 }
 
-async function generateMarketBrief({ symbol = "BTCUSDT", interval = "1m", userId = null }) {
+async function generateMarketBrief({ symbol = "BTCUSDT", interval = "1m", region = null, userId = null }) {
   const context = await buildLiveTradingContext({ userId, symbol, interval });
+  const activeRegion = getRegion(region || context.settings?.region || "GLOBAL");
 
-  const prompt = `Create a friendly, scannable Live Market Brief for a paper trader watching ${context.symbol} on the ${context.interval} chart.
+  const prompt = `Create a friendly, scannable Live Market Brief for a paper trader in ${activeRegion.name} (${activeRegion.timezone}, local currency ${activeRegion.currency} at ~${activeRegion.usdRate}/USD) watching ${context.symbol} on the ${context.interval} chart via ${activeRegion.exchangeLabel}.
 
 Live Data:
 - Latest Candle: ${JSON.stringify(context.latestCandle)}
@@ -287,17 +371,24 @@ Live Data:
 - User Risk Per Trade Setting: ${context.settings?.riskPerTrade ?? 1}%
 
 Structure your brief with:
-1. **Market Mood** (1 line: Bullish / Bearish / Sideways & why)
+1. **Market Mood** (1 line: Bullish / Bearish / Sideways & why, showing approximate price in both USD and ${activeRegion.currency})
 2. **Indicator Snapshot** (plain-English takeaway of EMA trend, RSI, MACD, Bollinger/ATR)
 3. **Friendly Trade Watchlist** (what to watch for before opening a paper trade, including Stop Loss / Take Profit discipline)
-4. **Risk Reminder** (short, clear paper-trading reminder)`;
+4. **Regional & Risk Reminder** (short reminder tailored to ${activeRegion.shortName} paper trading)
+
+At the very end on its own last line, ALWAYS append:
+[TRADE_ACTION: BUY|SELL|HOLD | CONFIDENCE: 0-100 | SL: number | TP: number]`;
 
   const result = await runGeminiInteraction({ input: prompt });
+  const { cleanText, tradeAction } = extractTradeAction(result.text, context);
+
   return {
     symbol: context.symbol,
     interval: context.interval,
+    region: activeRegion.code,
     price: context.latestCandle?.close ?? null,
-    brief: result.text,
+    brief: cleanText,
+    tradeAction,
     model: result.model,
     generatedAt: new Date().toISOString()
   };
@@ -393,12 +484,50 @@ function getGeminiStatus() {
   };
 }
 
+async function generatePineScriptWithAi({ prompt: userRequest, symbol = "BTCUSDT", interval = "1m" }) {
+  if (!userRequest || !String(userRequest).trim()) {
+    throw new Error("Describe the Pine Script indicator or strategy you want");
+  }
+
+  const prompt = `Write a clean TradingView Pine Script v5 strategy for ${symbol} (${interval}) based on this trader request:
+"${String(userRequest).trim()}"
+
+Requirements:
+- Start with //@version=5 and strategy(...)
+- Include readable input parameters (fast/slow EMA or RSI or MACD or Bollinger, plus stopLossPct and takeProfitPct).
+- Output ONLY valid Pine Script v5 code (no markdown fences) so it drops directly into the Pine Script editor and backtester.`;
+
+  const result = await runGeminiInteraction({ input: prompt });
+  const cleaned = result.text.replace(/^```[\w-]*\n?/gm, "").replace(/```$/gm, "").trim();
+  return { code: cleaned, model: result.model };
+}
+
+async function critiqueTradingIdea({ idea }) {
+  const prompt = `Review this community crypto trading idea in a friendly, constructive, risk-aware way (paper trading only):
+Symbol: ${idea.symbol?.name || idea.symbol}
+Timeframe: ${idea.interval}
+Bias: ${idea.bias}
+Title: ${idea.title}
+Entry: ${idea.entryPrice ?? "N/A"} | Stop Loss: ${idea.stopLoss ?? "N/A"} | Take Profit: ${idea.takeProfit ?? "N/A"}
+Trader Analysis: ${idea.analysis}
+
+Give:
+1. **Strengths** of this setup
+2. **Risk & Invalidation Check** (R:R ratio & weak spots)
+3. **One Friendly Improvement Tip**`;
+
+  const result = await runGeminiInteraction({ input: prompt });
+  return { critique: result.text, model: result.model };
+}
+
 module.exports = {
   runGeminiInteraction,
   chatWithTradingBot,
   generateMarketBrief,
   generateTradeCoachReview,
   generateBacktestReview,
+  generatePineScriptWithAi,
+  critiqueTradingIdea,
   updateGeminiConfig,
   getGeminiStatus
 };

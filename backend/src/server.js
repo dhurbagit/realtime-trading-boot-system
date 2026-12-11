@@ -13,8 +13,10 @@ const analyticsRoutes = require("./routes/analytics.routes");
 const backtestRoutes = require("./routes/backtest.routes");
 const adminRoutes = require("./routes/admin.routes");
 const aiRoutes = require("./routes/ai.routes");
+const tradingviewRoutes = require("./routes/tradingview.routes");
+const brokerRoutes = require("./routes/broker.routes");
 const { connectDatabase } = require("./config/db");
-const { startBinanceStream } = require("./services/binance.service");
+const { startLiveMarketSyncJob } = require("./jobs/liveMarketSync.job");
 const { logger } = require("./utils/logger");
 
 const app = express();
@@ -42,11 +44,13 @@ app.use("/api/analytics", analyticsRoutes);
 app.use("/api/backtest", backtestRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/ai", aiRoutes);
+app.use("/api/tradingview", tradingviewRoutes);
+app.use("/api/brokers", brokerRoutes);
 
 const PORT = process.env.PORT || 5000;
 
 server.listen(PORT, () => {
   logger.info(`Backend running on http://localhost:${PORT}`);
   connectDatabase();
-  startBinanceStream(io, "BTCUSDT", "1m");
+  startLiveMarketSyncJob(io);
 });

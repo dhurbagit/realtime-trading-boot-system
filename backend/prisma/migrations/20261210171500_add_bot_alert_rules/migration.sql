@@ -1,0 +1,5 @@
+-- AlterTable
+ALTER TABLE "BotSetting"
+  ADD COLUMN IF NOT EXISTS "entryRules" JSONB,
+  ADD COLUMN IF NOT EXISTS "exitRules" JSONB,
+  ADD COLUMN IF NOT EXISTS "alertChannels" JSONB;

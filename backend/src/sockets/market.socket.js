@@ -6,14 +6,14 @@ function registerMarketSocket(io, socket) {
   logger.info(`Socket connected: ${socket.id}`);
   socket.data.subscriptions = new Set();
 
-  socket.on("subscribe:symbol", async ({ symbol = "BTCUSDT", interval = "1m" }) => {
+  socket.on("subscribe:symbol", async ({ symbol = "BTCUSDT", interval = "1m", region = "GLOBAL" }) => {
     try {
       const normalizedSymbol = String(symbol).toUpperCase();
       const room = roomName(normalizedSymbol, interval);
-      await subscribeStream(io, normalizedSymbol, interval);
+      await subscribeStream(io, normalizedSymbol, interval, region);
       socket.join(room);
       socket.data.subscriptions.add(room);
-      socket.emit("bot:status", { message: `Subscribed to ${room}` });
+      socket.emit("bot:status", { message: `Subscribed to ${room} (${String(region || "GLOBAL").toUpperCase()})` });
     } catch (error) {
       socket.emit("alert:new", { type: "ERROR", message: error.message });
     }

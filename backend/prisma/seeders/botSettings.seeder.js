@@ -25,19 +25,19 @@ async function seedBotSettings(prisma, usersByRole) {
   }
 
   const symbolByRole = {
-    SUPER_ADMIN: { symbol: "BTCUSDT", interval: "5m" },
-    ADMIN: { symbol: "BTCUSDT", interval: "1m" },
-    MODERATOR: { symbol: "ETHUSDT", interval: "5m" },
-    PRO_TRADER: { symbol: "SOLUSDT", interval: "15m" },
-    TRADER: { symbol: "BTCUSDT", interval: "1m" },
-    VIEWER: { symbol: "BTCUSDT", interval: "1m" }
+    SUPER_ADMIN: { symbol: "BTCUSDT", interval: "5m", region: "GLOBAL" },
+    ADMIN: { symbol: "BTCUSDT", interval: "1m", region: "NP" },
+    MODERATOR: { symbol: "ETHUSDT", interval: "5m", region: "EU" },
+    PRO_TRADER: { symbol: "SOLUSDT", interval: "15m", region: "US" },
+    TRADER: { symbol: "BTCUSDT", interval: "1m", region: "SG" },
+    VIEWER: { symbol: "BTCUSDT", interval: "1m", region: "UK" }
   };
 
   for (const def of ROLE_DEFINITIONS) {
     const user = usersByRole[def.role];
     if (!user) continue;
 
-    const pair = symbolByRole[def.role] || { symbol: "BTCUSDT", interval: "1m" };
+    const pair = symbolByRole[def.role] || { symbol: "BTCUSDT", interval: "1m", region: "GLOBAL" };
 
     await prisma.botSetting.upsert({
       where: {
@@ -48,6 +48,7 @@ async function seedBotSettings(prisma, usersByRole) {
         }
       },
       update: {
+        region: pair.region,
         isEnabled: def.level >= 1,
         riskPerTrade: def.riskPerTrade,
         maxOpenTrades: def.maxOpenTrades,
@@ -58,6 +59,7 @@ async function seedBotSettings(prisma, usersByRole) {
         userId: user.id,
         symbol: pair.symbol,
         interval: pair.interval,
+        region: pair.region,
         isEnabled: def.level >= 1,
         riskPerTrade: def.riskPerTrade,
         maxOpenTrades: def.maxOpenTrades,

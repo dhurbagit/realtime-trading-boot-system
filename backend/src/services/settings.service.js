@@ -1,13 +1,15 @@
 const { prisma } = require("../config/db");
+const { getRegion } = require("../config/regions");
 
 const defaultSettings = {
   symbol: "BTCUSDT",
   interval: "1m",
+  region: "GLOBAL",
   isEnabled: true,
   riskPerTrade: 1,
   maxOpenTrades: 3,
   paperTradingOnly: true,
-  aiExplanationEnabled: false
+  aiExplanationEnabled: true
 };
 
 async function getSettings(userId = null) {
@@ -16,18 +18,26 @@ async function getSettings(userId = null) {
     orderBy: { updatedAt: "desc" }
   });
 
-  return setting || defaultSettings;
+  if (!setting) return defaultSettings;
+  return {
+    ...setting,
+    region: getRegion(setting.region).code
+  };
 }
 
 async function saveSettings(userId, payload) {
+  const current = await getSettings(userId);
+  const regionCode = getRegion(payload.region || current.region || defaultSettings.region).code;
+
   const data = {
-    symbol: String(payload.symbol || defaultSettings.symbol).toUpperCase(),
-    interval: payload.interval || defaultSettings.interval,
-    isEnabled: payload.isEnabled ?? defaultSettings.isEnabled,
-    riskPerTrade: Number(payload.riskPerTrade ?? defaultSettings.riskPerTrade),
-    maxOpenTrades: Number(payload.maxOpenTrades ?? defaultSettings.maxOpenTrades),
+    symbol: String(payload.symbol || current.symbol || defaultSettings.symbol).toUpperCase(),
+    interval: payload.interval || current.interval || defaultSettings.interval,
+    region: regionCode,
+    isEnabled: payload.isEnabled ?? current.isEnabled ?? defaultSettings.isEnabled,
+    riskPerTrade: Number(payload.riskPerTrade ?? current.riskPerTrade ?? defaultSettings.riskPerTrade),
+    maxOpenTrades: Number(payload.maxOpenTrades ?? current.maxOpenTrades ?? defaultSettings.maxOpenTrades),
     paperTradingOnly: true,
-    aiExplanationEnabled: Boolean(payload.aiExplanationEnabled)
+    aiExplanationEnabled: Boolean(payload.aiExplanationEnabled ?? current.aiExplanationEnabled)
   };
 
   const existing = await prisma.botSetting.findFirst({

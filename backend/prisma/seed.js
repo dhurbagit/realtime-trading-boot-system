@@ -14,36 +14,34 @@ const { seedExchangeAccounts } = require("./seeders/exchangeAccounts.seeder");
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log("Running all database seeders...\n");
+  console.log("Running LIVE database seeders (zero static market data)...\n");
 
   const { usersByRole, credentials } = await seedUsers(prisma);
-  console.log(`1. Users & PaperAccounts seeded (${Object.keys(usersByRole).length} role levels)`);
+  console.log(`1. Users & PaperAccounts ready (${Object.keys(usersByRole).length} role levels)`);
 
   const symbolsByName = await seedSymbols(prisma);
-  console.log(`2. Symbols seeded (${Object.keys(symbolsByName).length} active pairs)`);
-
-  const candlesResult = await seedCandles(prisma, symbolsByName);
-  console.log(`3. Candles seeded (${candlesResult.createdCount} new rows)`);
-
-  const indicatorsResult = await seedIndicators(prisma, symbolsByName);
-  console.log(`4. Indicators seeded (${indicatorsResult.createdCount} new rows)`);
-
-  const seededSignals = await seedSignals(prisma, symbolsByName);
-  console.log(`5. Signals seeded (${seededSignals.length} verified signals)`);
-
-  const tradesResult = await seedPaperTrades(prisma, usersByRole, symbolsByName, seededSignals);
-  console.log(`6. PaperTrades seeded (${tradesResult.createdCount} new rows)`);
+  console.log(`2. Symbols ready (${Object.keys(symbolsByName).length} live pairs)`);
 
   const settingsResult = await seedBotSettings(prisma, usersByRole);
-  console.log(`7. BotSettings seeded (${settingsResult.upsertedCount} profiles)`);
+  console.log(`3. BotSettings ready (${settingsResult.upsertedCount} regional profiles)`);
 
-  const aiLogsResult = await seedAiAnalysisLogs(prisma, usersByRole, seededSignals);
-  console.log(`8. AiAnalysisLogs seeded (${aiLogsResult.createdCount} new rows)`);
+  const candlesResult = await seedCandles(prisma, symbolsByName);
+  console.log(`4. Live Binance Candles synced (${candlesResult.syncedCount} real candles)`);
 
-  const exchangeResult = await seedExchangeAccounts(prisma, usersByRole);
-  console.log(`9. ExchangeAccounts seeded (${exchangeResult.createdCount} new rows)`);
+  const indicatorsResult = await seedIndicators(prisma, symbolsByName);
+  console.log(`5. Live Indicators computed (${indicatorsResult.createdCount} real rows)`);
 
-  console.log("\nSeeded Login Credentials (All Levels):");
+  const liveSignals = await seedSignals(prisma, symbolsByName);
+  console.log(`6. Live Signals evaluated (${liveSignals.length} real signals)`);
+
+  const tradesResult = await seedPaperTrades(prisma, usersByRole);
+  console.log(`7. PaperAccounts verified (${tradesResult.verifiedAccounts} accounts, 0 fake trades)`);
+
+  await seedAiAnalysisLogs();
+  await seedExchangeAccounts();
+  console.log("8. Static AI logs & fake broker rows disabled (100% live runtime only)");
+
+  console.log("\nLogin Credentials (All Levels):");
   console.table(
     credentials.map((item) => ({
       level: item.level,

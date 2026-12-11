@@ -4,6 +4,8 @@ const {
   generateMarketBrief,
   generateTradeCoachReview,
   generateBacktestReview,
+  generatePineScriptWithAi,
+  critiqueTradingIdea,
   updateGeminiConfig,
   getGeminiStatus
 } = require("../services/gemini.service");
@@ -20,12 +22,13 @@ async function status(req, res) {
 
 async function chat(req, res) {
   try {
-    const { message, previousInteractionId, symbol, interval } = req.body;
+    const { message, previousInteractionId, symbol, interval, region } = req.body;
     const data = await chatWithTradingBot({
       message,
       previousInteractionId: previousInteractionId || null,
       symbol: symbol || "BTCUSDT",
       interval: interval || "1m",
+      region: region || null,
       user: req.user || null
     });
     return success(res, data, "AI response generated");
@@ -36,10 +39,11 @@ async function chat(req, res) {
 
 async function marketBrief(req, res) {
   try {
-    const { symbol, interval } = req.body;
+    const { symbol, interval, region } = req.body;
     const data = await generateMarketBrief({
       symbol: symbol || "BTCUSDT",
       interval: interval || "1m",
+      region: region || null,
       userId: req.user?.id || null
     });
     return success(res, data, "Market brief generated");
@@ -99,12 +103,37 @@ async function getLogs(req, res) {
   }
 }
 
+async function generatePine(req, res) {
+  try {
+    const data = await generatePineScriptWithAi(req.body || {});
+    return success(res, data, "Pine Script generated with Gemini");
+  } catch (err) {
+    return error(res, err.message, 400);
+  }
+}
+
+async function critiqueIdea(req, res) {
+  try {
+    const idea = await prisma.tradingIdea.findUnique({
+      where: { id: Number(req.params.id) },
+      include: { symbol: true }
+    });
+    if (!idea) return error(res, "Trading idea not found", 404);
+    const data = await critiqueTradingIdea({ idea });
+    return success(res, data, "Gemini critique generated");
+  } catch (err) {
+    return error(res, err.message, 400);
+  }
+}
+
 module.exports = {
   status,
   chat,
   marketBrief,
   tradeCoach,
   backtestReview,
+  generatePine,
+  critiqueIdea,
   updateKey,
   getLogs
 };

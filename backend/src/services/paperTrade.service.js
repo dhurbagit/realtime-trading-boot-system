@@ -6,33 +6,98 @@ async function getOrCreatePaperAccount(userId = null) {
   return prisma.paperAccount.create({ data: { userId } });
 }
 
-async function openPaperTrade({ signalId, quantity, userId = null }) {
-  const signal = await prisma.signal.findUnique({
-    where: { id: Number(signalId) },
-    include: { symbol: true }
-  });
-
-  if (!signal) throw new Error("Signal not found");
-  if (signal.type === "HOLD") throw new Error("Cannot open a paper trade from a HOLD signal");
-
+async function openPaperTrade({
+  signalId = null,
+  symbol = null,
+  type = null,
+  quantity,
+  entryPrice = null,
+  stopLoss = null,
+  takeProfit = null,
+  reason = null,
+  userId = null
+}) {
   const account = await getOrCreatePaperAccount(userId);
-  const riskAmount = Number(signal.riskAmount || 0);
-  const riskPerTrade = Number(signal.suggestedPositionSize || 0);
-  const finalQuantity = Number(quantity || riskPerTrade || (riskAmount > 0 ? 100 / riskAmount : 0.001));
+
+  if (signalId) {
+    const signal = await prisma.signal.findUnique({
+      where: { id: Number(signalId) },
+      include: { symbol: true }
+    });
+
+    if (!signal) throw new Error("Signal not found");
+    if (signal.type === "HOLD") throw new Error("Cannot open a paper trade from a HOLD signal");
+
+    const riskAmount = Number(signal.riskAmount || 0);
+    const riskPerTrade = Number(signal.suggestedPositionSize || 0);
+    const finalQuantity = Number(quantity || riskPerTrade || (riskAmount > 0 ? 100 / riskAmount : 0.01));
+
+    return prisma.paperTrade.create({
+      data: {
+        signalId: signal.id,
+        symbolId: signal.symbolId,
+        userId,
+        accountId: account.id,
+        type: signal.type,
+        entryPrice: signal.entryPrice,
+        quantity: finalQuantity,
+        stopLoss: signal.stopLoss,
+        takeProfit: signal.takeProfit,
+        status: "OPEN",
+        reason: reason || signal.reason
+      },
+      include: { signal: true, symbol: true, account: true }
+    });
+  }
+
+  // Direct dynamic BUY / SELL practice trade (from AI recommendation or Dashboard Buy/Sell buttons)
+  const tradeType = String(type || "").toUpperCase();
+  if (!["BUY", "SELL"].includes(tradeType)) {
+    throw new Error("Trade side must be BUY or SELL");
+  }
+
+  const symbolName = String(symbol || "BTCUSDT").toUpperCase();
+  const dbSymbol = await prisma.symbol.findUnique({ where: { name: symbolName } });
+  if (!dbSymbol) throw new Error(`Unknown market symbol: ${symbolName}`);
+
+  let resolvedEntry = Number(entryPrice);
+  if (!Number.isFinite(resolvedEntry) || resolvedEntry <= 0) {
+    const latestCandle = await prisma.candle.findFirst({
+      where: { symbolId: dbSymbol.id },
+      orderBy: { openTime: "desc" }
+    });
+    resolvedEntry = latestCandle ? Number(latestCandle.close) : 0;
+  }
+
+  if (!Number.isFinite(resolvedEntry) || resolvedEntry <= 0) {
+    throw new Error(`Live price unavailable for ${symbolName}`);
+  }
+
+  const resolvedStopLoss =
+    Number.isFinite(Number(stopLoss)) && Number(stopLoss) > 0
+      ? Number(stopLoss)
+      : Number((tradeType === "BUY" ? resolvedEntry * 0.99 : resolvedEntry * 1.01).toFixed(6));
+
+  const resolvedTakeProfit =
+    Number.isFinite(Number(takeProfit)) && Number(takeProfit) > 0
+      ? Number(takeProfit)
+      : Number((tradeType === "BUY" ? resolvedEntry * 1.02 : resolvedEntry * 0.98).toFixed(6));
+
+  const finalQuantity = Number(quantity) > 0 ? Number(quantity) : 0.01;
 
   return prisma.paperTrade.create({
     data: {
-      signalId: signal.id,
-      symbolId: signal.symbolId,
+      signalId: null,
+      symbolId: dbSymbol.id,
       userId,
       accountId: account.id,
-      type: signal.type,
-      entryPrice: signal.entryPrice,
+      type: tradeType,
+      entryPrice: resolvedEntry,
       quantity: finalQuantity,
-      stopLoss: signal.stopLoss,
-      takeProfit: signal.takeProfit,
+      stopLoss: resolvedStopLoss,
+      takeProfit: resolvedTakeProfit,
       status: "OPEN",
-      reason: signal.reason
+      reason: reason || `Quick ${tradeType} practice trade on ${symbolName}`
     },
     include: { signal: true, symbol: true, account: true }
   });
